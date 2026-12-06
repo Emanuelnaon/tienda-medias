@@ -28,6 +28,7 @@ function obtenerColorBadgeStock(stock: number): string {
 export function TablaProductos({ productosIniciales }: TablaProductosProps) {
     const [productos, setProductos] = useState<ReadonlyArray<Producto>>(productosIniciales);
     const [copiandoId, setCopiandoId] = useState<string | null>(null);
+    const [codigoCopiadoId, setCodigoCopiadoId] = useState<string | null>(null);
 
     const handleEliminar = async (id: string, nombre: string) => {
         const confirmar = window.confirm(`¿Eliminar permanentemente "${nombre}"?\nEsta acción no se puede deshacer.`);
@@ -64,8 +65,10 @@ export function TablaProductos({ productosIniciales }: TablaProductosProps) {
 
     const handlePrepararPublicacion = async (producto: Producto) => {
         try {
-            const codigoMostrar = producto.codigo_corto || 'Sin código';
-            const textoGenerado = `🔥 ¡Atención a este ingreso!\n✨ ${producto.nombre}    💰 Precio: $${producto.precio}\n\n🛒 Búscalo súper rápido en nuestra web ingresando el código: #${codigoMostrar}\n🔗 Link directo en nuestra bio.`;
+            const instruccionCodigo = producto.codigo_corto
+                ? `\n\n🛒 Búscalo súper rápido en nuestra web ingresando el código: #${producto.codigo_corto}`
+                : '';
+            const textoGenerado = `🔥 ¡Atención a este ingreso!\n✨ ${producto.nombre}    💰 Precio: $${producto.precio}${instruccionCodigo}\n🔗 Link directo en nuestra bio.`;
 
             await navigator.clipboard.writeText(textoGenerado);
             toast.success('¡Copy guardado!');
@@ -76,6 +79,18 @@ export function TablaProductos({ productosIniciales }: TablaProductosProps) {
         } catch (error: unknown) {
             console.error(error);
             toast.error('Error al copiar el texto. Verifica los permisos del navegador.');
+        }
+    };
+
+    const handleCopiarCodigo = async (producto: Producto) => {
+        if (!producto.codigo_corto) return;
+
+        try {
+            await navigator.clipboard.writeText(producto.codigo_corto);
+            setCodigoCopiadoId(producto.id);
+            toast.success('Código copiado');
+        } catch {
+            toast.error('No se pudo copiar el código');
         }
     };
 
@@ -136,6 +151,25 @@ export function TablaProductos({ productosIniciales }: TablaProductosProps) {
                                         <div className="min-w-40 max-w-64 break-words text-sm font-bold leading-snug text-foreground">{producto.nombre}</div>
                                         <div className="mt-1 max-w-64 break-words text-xs font-medium text-muted-foreground">
                                             {producto.talles_disponibles?.join(', ') || 'Sin talles'}
+                                        </div>
+                                        <div className="mt-2 flex items-center gap-2">
+                                            <span className="font-sans text-xs font-bold tracking-wide text-foreground">
+                                                {producto.codigo_corto ? `Código: ${producto.codigo_corto}` : 'Sin código'}
+                                            </span>
+                                            {producto.codigo_corto && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopiarCodigo(producto)}
+                                                    className="min-h-8 rounded-md border border-border bg-background px-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-violet hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none"
+                                                    aria-label={`Copiar código ${producto.codigo_corto}`}>
+                                                    Copiar
+                                                </button>
+                                            )}
+                                            <span className="sr-only" aria-live="polite">
+                                                {codigoCopiadoId === producto.id && producto.codigo_corto
+                                                    ? `Código ${producto.codigo_corto} copiado`
+                                                    : ''}
+                                            </span>
                                         </div>
                                     </td>
 

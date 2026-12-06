@@ -21,7 +21,6 @@ export function FormularioProducto() {
     const [supabase] = useState(createClient);
 
     const [nombre, setNombre] = useState('');
-    const [codigoCorto, setCodigoCorto] = useState('');
     const [descripcion, setDescripcion] = useState('');
     const [precio, setPrecio] = useState('');
     const [categoriaId, setCategoriaId] = useState('');
@@ -146,7 +145,7 @@ export function FormularioProducto() {
             // Preparar datos del producto
             const datosProducto: DatosProductoConVariantes = {
                 nombre,
-                codigoCorto: codigoCorto || null,
+                codigoCorto: null,
                 descripcion: descripcion || null,
                 precio: Number.parseFloat(precio),
                 imagenUrl: primeraImagen,
@@ -189,17 +188,11 @@ export function FormularioProducto() {
                     />
                 </div>
 
-                {/* Campo: Código Corto */}
-                <div className="flex flex-col gap-1.5">
-                    <label htmlFor="codigoCorto" className="text-sm font-bold">Código Corto (Redes Sociales)</label>
-                    <input
-                        id="codigoCorto"
-                        type="text"
-                        value={codigoCorto}
-                        onChange={(e) => setCodigoCorto(e.target.value)}
-                        placeholder="Ej. 102, OFERTA-1"
-                        className="w-full rounded-lg border border-border bg-surface p-2.5 text-foreground transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    />
+                <div className="rounded-lg border border-violet bg-violet-soft p-3 text-sm text-violet-soft-foreground">
+                    <p className="font-bold">Código público automático</p>
+                    <p className="mt-1 leading-relaxed">
+                        Se generará al guardar y permanecerá estable aunque edites el producto.
+                    </p>
                 </div>
 
                 {/* Campo: Descripción */}

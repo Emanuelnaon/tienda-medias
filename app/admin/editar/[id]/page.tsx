@@ -250,17 +250,20 @@ export default function EditarProductoPage({ params }: PageProps) {
                         />
                     </div>
 
-                    {/* Campo: Código Corto */}
+                    {/* Código público estable */}
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="codigoCorto" className="text-sm font-bold">Código Corto (Redes Sociales)</label>
+                        <label htmlFor="codigoCorto" className="text-sm font-bold">Código público</label>
                         <input
                             id="codigoCorto"
                             type="text"
-                            value={codigoCorto}
-                            onChange={(e) => setCodigoCorto(e.target.value)}
-                            placeholder="Ej. 102, OFERTA-1"
-                            className="w-full rounded-lg border border-border bg-surface p-2.5 text-foreground transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                            value={codigoCorto || 'Sin código asignado'}
+                            readOnly
+                            aria-describedby="ayuda-codigo-publico"
+                            className="w-full cursor-default rounded-lg border border-border bg-muted p-2.5 font-sans font-bold tracking-wide text-foreground"
                         />
+                        <p id="ayuda-codigo-publico" className="text-xs leading-relaxed text-muted-foreground">
+                            El código no cambia al editar el producto.
+                        </p>
                     </div>
 
                     {/* Campo: Descripción */}

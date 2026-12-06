@@ -1,7 +1,9 @@
 'use server';
 
+import { randomInt } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { obtenerTenantIdAdmin, verificarAdministrador } from '@/src/lib/auth/admin';
+import { crearCandidatoCodigoProducto } from '@/src/lib/productos/codigoProducto';
 import type { Database } from '@/src/types/supabase';
 
 export type DatosProductoConVariantes = Readonly<{
@@ -30,6 +32,14 @@ export type VarianteInsert = {
     stock: number;
 };
 
+const MAX_INTENTOS_CODIGO = 10;
+
+interface ErrorSupabaseMinimo {
+    readonly code?: string;
+    readonly details?: string;
+    readonly message?: string;
+}
+
 /**
  * Revalidación centralizada de rutas
  */
@@ -46,16 +56,14 @@ function revalidarRutasProductos(productoId?: string) {
 /**
  * Upsert de cabecera de producto (Reducción de Complejidad Cognitiva)
  */
-async function upsertProductoBase(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    supabase: any,
+function construirProductoData(
     datos: DatosProductoConVariantes,
     tenantId: string,
-): Promise<string> {
-    const productoData: ProductoInsert = {
-        ...(datos.id ? { id: datos.id } : {}),
+    codigoCorto: string | null,
+): ProductoInsert {
+    return {
         nombre: datos.nombre,
-        codigo_corto: datos.codigoCorto,
+        codigo_corto: codigoCorto,
         descripcion: datos.descripcion,
         precio: datos.precio,
         imagen_url: datos.imagenUrl,
@@ -65,27 +73,63 @@ async function upsertProductoBase(
         stock: datos.variantes.reduce((sum, v) => sum + v.stock, 0),
         tenant_id: tenantId,
     };
+}
 
-    if (datos.id) {
-        const { error: updateError } = await supabase.from('productos').update(productoData).eq('id', datos.id);
+function esColisionCodigoCorto(error: ErrorSupabaseMinimo): boolean {
+    const detalle = `${error.message ?? ''} ${error.details ?? ''}`;
+    return error.code === '23505' && /codigo_corto|productos_codigo_corto_key/i.test(detalle);
+}
 
-        if (updateError) {
-            throw new Error(`Error al actualizar el producto: ${updateError.message}`);
+async function upsertProductoBase(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    supabase: any,
+    datos: DatosProductoConVariantes,
+    tenantId: string,
+): Promise<{ productoId: string; codigoCorto: string | null }> {
+    if (!datos.id) {
+        for (let intento = 0; intento < MAX_INTENTOS_CODIGO; intento += 1) {
+            const codigoCorto = crearCandidatoCodigoProducto(randomInt);
+            const { data: nuevoProducto, error: insertError } = await supabase
+                .from('productos')
+                .insert(construirProductoData(datos, tenantId, codigoCorto))
+                .select('id, codigo_corto')
+                .single();
+
+            if (!insertError && nuevoProducto) {
+                return {
+                    productoId: (nuevoProducto as { id: string }).id,
+                    codigoCorto: (nuevoProducto as { codigo_corto: string }).codigo_corto,
+                };
+            }
+
+            if (!esColisionCodigoCorto(insertError ?? {})) {
+                throw new Error(`Error al crear el producto: ${insertError?.message || 'Sin retorno de ID'}`);
+            }
         }
-        return datos.id;
+
+        throw new Error('No se pudo generar un código único para el producto. Intentá nuevamente.');
     }
 
-    const { data: nuevoProducto, error: insertError } = await supabase
+    const { data: productoExistente, error: consultaError } = await supabase
         .from('productos')
-        .insert(productoData)
-        .select('id')
+        .select('codigo_corto')
+        .eq('id', datos.id)
         .single();
 
-    if (insertError || !nuevoProducto) {
-        throw new Error(`Error al crear el producto: ${insertError?.message || 'Sin retorno de ID'}`);
+    if (consultaError || !productoExistente) {
+        throw new Error('No se pudo consultar el código actual del producto.');
     }
 
-    return (nuevoProducto as { id: string }).id;
+    const codigoCorto = (productoExistente as { codigo_corto: string | null }).codigo_corto;
+    const productoData = construirProductoData(datos, tenantId, codigoCorto);
+
+    const { error: updateError } = await supabase.from('productos').update(productoData).eq('id', datos.id);
+
+    if (updateError) {
+        throw new Error(`Error al actualizar el producto: ${updateError.message}`);
+    }
+
+    return { productoId: datos.id, codigoCorto };
 }
 
 /**
@@ -152,7 +196,7 @@ async function sincronizarVariantesProducto(
  */
 export async function guardarProductoConVariantes(
     datos: DatosProductoConVariantes,
-): Promise<{ success: boolean; productoId: string; mensaje: string }> {
+): Promise<{ success: boolean; productoId: string; codigoCorto: string | null; mensaje: string }> {
     if (!datos.nombre || datos.precio < 0) {
         throw new Error('El nombre y un precio válido son requeridos.');
     }
@@ -166,7 +210,7 @@ export async function guardarProductoConVariantes(
         const tenantId = await obtenerTenantIdAdmin();
 
         // 1. Guardar/Actualizar cabecera del producto
-        const productoId = await upsertProductoBase(supabase, datos, tenantId);
+        const { productoId, codigoCorto } = await upsertProductoBase(supabase, datos, tenantId);
 
         // 2. Sincronizar variantes sin romper referencias de pedidos históricos
         await sincronizarVariantesProducto(supabase, productoId, datos.variantes);
@@ -177,7 +221,10 @@ export async function guardarProductoConVariantes(
         return {
             success: true,
             productoId,
-            mensaje: `Producto "${datos.nombre}" guardado con éxito con ${datos.variantes.length} variante(s).`,
+            codigoCorto,
+            mensaje: codigoCorto
+                ? `Producto "${datos.nombre}" guardado con código ${codigoCorto}.`
+                : `Producto "${datos.nombre}" guardado con éxito.`,
         };
     } catch (error) {
         const mensajeError = error instanceof Error ? error.message : 'Error al procesar el producto.';

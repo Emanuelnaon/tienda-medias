@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import type { Database } from '@/src/types/supabase';
 import { BotonesCompartir } from './BotonesCompartir';
 
@@ -27,6 +28,7 @@ export function SliderProducto({ producto }: SliderProductoProps) {
 
     const [imagenActiva, setImagenActiva] = useState(0);
     const [touchStartX, setTouchStartX] = useState<number | null>(null);
+    const [codigoCopiado, setCodigoCopiado] = useState(false);
 
     const irAImagen = (indice: number) => {
         if (imagenes.length === 0) return;
@@ -51,6 +53,18 @@ export function SliderProducto({ producto }: SliderProductoProps) {
         }
 
         setTouchStartX(null);
+    };
+
+    const handleCopiarCodigo = async () => {
+        if (!producto.codigo_corto) return;
+
+        try {
+            await navigator.clipboard.writeText(producto.codigo_corto);
+            setCodigoCopiado(true);
+            toast.success('Código copiado');
+        } catch {
+            toast.error('No se pudo copiar el código');
+        }
     };
 
     return (
@@ -98,7 +112,35 @@ export function SliderProducto({ producto }: SliderProductoProps) {
                     productoNombre={producto.nombre}
                     productoPrecio={producto.precio}
                 />
+
+                {producto.codigo_corto && (
+                    <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-foreground shadow-md">
+                        <span className="select-text font-sans text-xs font-bold tracking-wide sm:text-sm">
+                            Código: {producto.codigo_corto}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={handleCopiarCodigo}
+                            aria-label={`Copiar código ${producto.codigo_corto}`}
+                            title="Copiar código"
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none">
+                            <Copy aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                        <span className="sr-only" aria-live="polite">
+                            {codigoCopiado ? `Código ${producto.codigo_corto} copiado` : ''}
+                        </span>
+                    </div>
+                )}
             </div>
+
+            {producto.codigo_corto && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Código del producto:{' '}
+                    <strong className="select-text font-sans tracking-wide text-foreground">
+                        {producto.codigo_corto}
+                    </strong>
+                </p>
+            )}
 
             {imagenes.length > 1 && (
                 <div className="mt-3 grid grid-cols-4 gap-2 md:grid-cols-5">
