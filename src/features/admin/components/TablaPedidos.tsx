@@ -12,6 +12,7 @@ import {
 import { ESTADOS_PEDIDO, esEstadoPedido, proximosEstados } from '@/src/features/logistica';
 import type { EstadoPedido } from '@/src/features/logistica';
 import { cn } from '@/src/lib/utils/cn';
+import { crearQueryPedidos } from '@/src/features/admin/utils/filtrosPedidos';
 
 interface TablaPedidosProps {
     readonly pedidos: ReadonlyArray<PedidoPendiente>;
@@ -43,6 +44,8 @@ export function TablaPedidos({ pedidos, estadoActivo, ordenActivo }: TablaPedido
     const isBusy = pedidoGuardandoId !== null || isRefreshing;
     const estadoSeguro = ESTADOS_FILTRO_PEDIDOS.has(estadoActivo) ? estadoActivo : 'pendiente';
     const ordenSeguro = ORDENES_VALIDAS.has(ordenActivo) ? ordenActivo : 'recientes';
+    const origen = crearQueryPedidos(searchParams);
+    const hrefDetalle = (id: string) => `/admin/pedidos/${encodeURIComponent(id)}${origen ? `?${origen}` : ''}`;
 
     const handleActualizar = () => startTransition(() => router.refresh());
 
@@ -134,7 +137,7 @@ export function TablaPedidos({ pedidos, estadoActivo, ordenActivo }: TablaPedido
                                             <td className="whitespace-nowrap px-4 py-4 font-sans text-xs font-semibold tabular-nums text-muted-foreground sm:px-5">{pedido.id.slice(0, 8)}</td>
                                             <td className="max-w-56 px-4 py-4 sm:px-5">
                                                 <Link
-                                                    href={`/admin/pedidos/${encodeURIComponent(pedido.id)}?estado=${encodeURIComponent(estadoSeguro)}&orden=${encodeURIComponent(ordenSeguro)}`}
+                                                    href={hrefDetalle(pedido.id)}
                                                     className="font-semibold text-foreground underline-offset-4 hover:text-violet hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet"
                                                 >
                                                     {pedido.cliente?.nombre_completo ?? 'Cliente sin nombre'}
@@ -159,7 +162,7 @@ export function TablaPedidos({ pedidos, estadoActivo, ordenActivo }: TablaPedido
                                                         </button>
                                                     ))}
                                                     {(estadoPedido === 'entregado' || estadoPedido === 'cancelado' || !destinos.length && estadoPedido !== 'pendiente') && (
-                                                        <Link href={`/admin/pedidos/${encodeURIComponent(pedido.id)}?estado=${encodeURIComponent(estadoSeguro)}&orden=${encodeURIComponent(ordenSeguro)}`} className="text-xs font-semibold text-violet underline-offset-4 hover:underline">Ver detalle</Link>
+                                                         <Link href={hrefDetalle(pedido.id)} className="text-xs font-semibold text-violet underline-offset-4 hover:underline">Ver detalle</Link>
                                                     )}
                                                 </div>
                                             </td>

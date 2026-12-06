@@ -3,17 +3,22 @@ import { listarClientes } from '@/src/features/admin/actions/clientesActions';
 import { TablaClientes } from '@/src/features/admin/components';
 import { tieneFeature } from '@/src/lib/auth/entitlements';
 import type { ClienteConEtiqueta } from '@/src/features/admin/types/clientesTypes';
+import { normalizarFiltrosClientes } from '@/src/features/admin/utils/filtrosClientes';
 
-async function cargarClientes() {
-    return listarClientes();
+type ParametrosClientes = Readonly<Record<string, string | string[] | undefined>>;
+
+async function cargarClientes(parametros: ParametrosClientes) {
+    const filtros = normalizarFiltrosClientes(parametros);
+    return listarClientes(filtros);
 }
 
-async function TablaClientesWrapper() {
-    let clientes: ClienteConEtiqueta[] | null = null;
+async function TablaClientesWrapper({ parametros }: { readonly parametros: ParametrosClientes }) {
+    let clientes: ClienteConEtiqueta[] = [];
+    const filtros = normalizarFiltrosClientes(parametros);
     let errorMessage: string | null = null;
 
     try {
-        clientes = await cargarClientes();
+        clientes = await cargarClientes(parametros);
     } catch (error: unknown) {
         errorMessage = error instanceof Error ? error.message : 'Error desconocido';
     }
@@ -26,10 +31,10 @@ async function TablaClientesWrapper() {
         );
     }
 
-    return <TablaClientes clientesIniciales={clientes ?? []} />;
+    return <TablaClientes key={JSON.stringify(filtros)} clientes={clientes} filtros={filtros} />;
 }
 
-async function FeatureGateWrapper() {
+async function FeatureGateWrapper({ parametros }: { readonly parametros: ParametrosClientes }) {
     const featureHabilitada = await tieneFeature('crm_clientes');
 
     if (!featureHabilitada) {
@@ -45,12 +50,18 @@ async function FeatureGateWrapper() {
 
     return (
         <Suspense fallback={<p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Cargando clientes...</p>}>
-            <TablaClientesWrapper />
+            <TablaClientesWrapper parametros={parametros} />
         </Suspense>
     );
 }
 
-export default async function ClientesPage() {
+export default async function ClientesPage({
+    searchParams,
+}: {
+    readonly searchParams: Promise<ParametrosClientes>;
+}) {
+    const parametros = await searchParams;
+
     return (
         <section className="space-y-6">
             <header className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -60,7 +71,7 @@ export default async function ClientesPage() {
                 </p>
             </header>
 
-            <FeatureGateWrapper />
+            <FeatureGateWrapper parametros={parametros} />
         </section>
     );
 }

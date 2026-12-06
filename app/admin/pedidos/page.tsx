@@ -5,24 +5,14 @@ import {
 } from '@/src/features/admin/actions/pedidosActions';
 import { TablaPedidos } from '@/src/features/admin/components/TablaPedidos';
 import { FiltrosPedidos } from '@/src/features/admin/components/FiltrosPedidos';
+import { normalizarFiltrosPedidos } from '@/src/features/admin/utils/filtrosPedidos';
 
 interface PageProps {
-    readonly searchParams: Promise<{ estado?: string; orden?: string }>;
-}
-
-const ORDENES_VALIDAS = new Set(['recientes', 'antiguos', 'total_desc', 'total_asc']);
-const ESTADOS_VALIDOS = new Set([
-    'pendiente', 'confirmado', 'preparando', 'en_camino', 'entregado', 'cancelado', 'todos',
-]);
-
-async function cargarPedidos(estado: string | undefined, orden: string) {
-    return listarPedidosPendientes(estado, orden);
+    readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function PedidosPage({ searchParams }: PageProps) {
-    const { estado, orden } = await searchParams;
-    const estadoResolved = estado && ESTADOS_VALIDOS.has(estado) ? estado : 'pendiente';
-    const ordenResolved = orden && ORDENES_VALIDAS.has(orden) ? orden : 'recientes';
+    const filtros = normalizarFiltrosPedidos(await searchParams);
 
     return (
         <section className="space-y-5 sm:space-y-6">
@@ -31,21 +21,21 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Filtra, ordena y actualiza el estado de cada pedido.</p>
             </header>
 
-            <FiltrosPedidos estadoActivo={estadoResolved} ordenActivo={ordenResolved} />
+            <FiltrosPedidos estadoActivo={filtros.estado} ordenActivo={filtros.orden} />
 
             <Suspense fallback={<p className="text-sm text-foreground/60">Cargando pedidos...</p>}>
-                <TablaPedidosWrapper estado={estadoResolved} orden={ordenResolved} />
+                <TablaPedidosWrapper filtros={filtros} />
             </Suspense>
         </section>
     );
 }
 
-async function TablaPedidosWrapper({ estado, orden }: { estado: string; orden: string }) {
+async function TablaPedidosWrapper({ filtros }: { filtros: ReturnType<typeof normalizarFiltrosPedidos> }) {
     let pedidos: PedidoPendiente[] | null = null;
     let errorMessage: string | null = null;
 
     try {
-        pedidos = await cargarPedidos(estado, orden);
+        pedidos = await listarPedidosPendientes(filtros.estado, filtros.orden, filtros);
     } catch (error: unknown) {
         errorMessage = error instanceof Error ? error.message : 'Error desconocido';
     }
@@ -58,5 +48,5 @@ async function TablaPedidosWrapper({ estado, orden }: { estado: string; orden: s
         );
     }
 
-    return <TablaPedidos pedidos={pedidos ?? []} estadoActivo={estado} ordenActivo={orden} />;
+    return <TablaPedidos pedidos={pedidos ?? []} estadoActivo={filtros.estado} ordenActivo={filtros.orden} />;
 }

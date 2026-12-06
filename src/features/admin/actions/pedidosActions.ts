@@ -8,6 +8,7 @@ import {
     traducirErrorCambioEstado,
     type EstadoPedido,
 } from '@/src/features/logistica/utils';
+import { buscarPedidos, FILTROS_COMPROBANTE, FILTROS_ENVIO, normalizarFiltrosPedidos, type FiltrosPedidos } from '@/src/features/admin/utils/filtrosPedidos';
 
 type ClienteResumen = Pick<
     Database['public']['Tables']['clientes']['Row'],
@@ -61,6 +62,7 @@ const ESTADOS_PEDIDO_WHITELIST: ReadonlyArray<string> = [
 export async function listarPedidosPendientes(
     estado?: string,
     orden?: string,
+    filtrosEntrada?: Partial<FiltrosPedidos>,
 ): Promise<PedidoPendiente[]> {
     const supabase = await verificarAdministrador('gestionar pedidos');
     const tenantId = await obtenerTenantIdAdmin();
@@ -69,6 +71,7 @@ export async function listarPedidosPendientes(
         throw new Error(`Estado de pedido inválido: ${estado}.`);
     }
 
+    const filtros = normalizarFiltrosPedidos({ ...filtrosEntrada, estado, orden });
     const ordenSeguro: OrdenPedidos = orden && ORDENES_PEDIDOS.includes(orden as OrdenPedidos)
         ? orden as OrdenPedidos
         : 'recientes';
@@ -91,9 +94,22 @@ export async function listarPedidosPendientes(
         })
         .order('id', { ascending: true });
 
-    if (estado && estado !== FILTRO_TODOS) {
-        query = query.eq('estado', estado);
+    if (filtros.estado !== FILTRO_TODOS) {
+        query = query.eq('estado', filtros.estado);
     }
+
+    if (filtros.fecha_desde) query = query.gte('created_at', `${filtros.fecha_desde}T00:00:00.000Z`);
+    if (filtros.fecha_hasta) {
+        const hastaExclusivo = new Date(`${filtros.fecha_hasta}T00:00:00.000Z`);
+        hastaExclusivo.setUTCDate(hastaExclusivo.getUTCDate() + 1);
+        query = query.lt('created_at', hastaExclusivo.toISOString());
+    }
+    if (filtros.comprobante === FILTROS_COMPROBANTE.con) {
+        query = query.or('comprobante_url.not.is.null,comprobante_numero.not.is.null');
+    } else if (filtros.comprobante === FILTROS_COMPROBANTE.sin) {
+        query = query.is('comprobante_url', null).is('comprobante_numero', null);
+    }
+    if (filtros.envio !== FILTROS_ENVIO.todos) query = query.eq('metodo_envio', filtros.envio);
 
     const { data, error } = await query;
 
@@ -101,7 +117,7 @@ export async function listarPedidosPendientes(
         throw new Error(`No se pudieron cargar los pedidos: ${error.message}`);
     }
 
-    return (data ?? []) as unknown as PedidoPendiente[];
+    return buscarPedidos((data ?? []) as unknown as PedidoPendiente[], filtros.q);
 }
 
 /**

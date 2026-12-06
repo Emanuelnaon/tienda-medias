@@ -4,6 +4,10 @@ import { revalidatePath } from 'next/cache';
 import type { Database } from '@/src/types/supabase';
 import { verificarAdministrador, obtenerTenantIdAdmin } from '@/src/lib/auth/admin';
 import { calcularEtiquetaCliente } from '@/src/features/admin/utils';
+import {
+    coincideBusquedaCliente,
+    type FiltrosClientes,
+} from '@/src/features/admin/utils/filtrosClientes';
 
 type ClienteRow = Database['public']['Tables']['clientes']['Row'];
 
@@ -25,24 +29,46 @@ export type ClienteConPedidos = ClienteRow & {
     readonly pedidos: ReadonlyArray<PedidoResumen>;
 };
 
-export async function listarClientes(): Promise<ClienteConEtiqueta[]> {
+export async function listarClientes(filtros: FiltrosClientes): Promise<ClienteConEtiqueta[]> {
     const supabase = await verificarAdministrador('gestionar clientes');
     const tenantId = await obtenerTenantIdAdmin();
 
-    const { data, error } = await supabase
+    let query = supabase
         .from('clientes')
         .select('*')
-        .eq('tenant_id', tenantId)
-        .order('total_gastado', { ascending: false });
+        .eq('tenant_id', tenantId);
+
+    if (filtros.bloqueado === 'activos') query = query.eq('bloqueado', false);
+    if (filtros.bloqueado === 'bloqueados') query = query.eq('bloqueado', true);
+    if (filtros.segmento === 'sin_pedidos') query = query.or('cantidad_pedidos.is.null,cantidad_pedidos.lte.0');
+    if (filtros.segmento === 'nuevo') query = query.eq('cantidad_pedidos', 1);
+    if (filtros.segmento === 'regular') query = query.eq('cantidad_pedidos', 2);
+    if (filtros.segmento === 'frecuente') query = query.gte('cantidad_pedidos', 3);
+
+    const orden = {
+        gasto_desc: { columna: 'total_gastado', ascendente: false },
+        gasto_asc: { columna: 'total_gastado', ascendente: true },
+        pedidos_desc: { columna: 'cantidad_pedidos', ascendente: false },
+        pedidos_asc: { columna: 'cantidad_pedidos', ascendente: true },
+        recientes: { columna: 'created_at', ascendente: false },
+        antiguos: { columna: 'created_at', ascendente: true },
+    } as const;
+    const criterio = orden[filtros.orden];
+
+    const { data, error } = await query
+        .order(criterio.columna, { ascending: criterio.ascendente, nullsFirst: false })
+        .order('id', { ascending: true });
 
     if (error) {
         throw new Error(`No se pudieron cargar los clientes: ${error.message}`);
     }
 
-    return (data ?? []).map((cliente) => ({
-        ...cliente,
-        etiqueta: calcularEtiquetaCliente(cliente.cantidad_pedidos ?? null),
-    }));
+    return (data ?? [])
+        .filter((cliente) => coincideBusquedaCliente(cliente, filtros.q))
+        .map((cliente) => ({
+            ...cliente,
+            etiqueta: calcularEtiquetaCliente(cliente.cantidad_pedidos ?? null),
+        }));
 }
 
 export async function obtenerClientePorId(id: string): Promise<ClienteConPedidos | null> {
