@@ -113,33 +113,28 @@ export function SliderProducto({ producto }: SliderProductoProps) {
                     productoPrecio={producto.precio}
                 />
 
-                {producto.codigo_corto && (
-                    <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-foreground shadow-md">
-                        <span className="select-text font-sans text-xs font-bold tracking-wide sm:text-sm">
-                            Código: {producto.codigo_corto}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={handleCopiarCodigo}
-                            aria-label={`Copiar código ${producto.codigo_corto}`}
-                            title="Copiar código"
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none">
-                            <Copy aria-hidden="true" className="h-4 w-4" />
-                        </button>
-                        <span className="sr-only" aria-live="polite">
-                            {codigoCopiado ? `Código ${producto.codigo_corto} copiado` : ''}
-                        </span>
-                    </div>
-                )}
             </div>
 
             {producto.codigo_corto && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                    Código del producto:{' '}
-                    <strong className="select-text font-sans tracking-wide text-foreground">
-                        {producto.codigo_corto}
-                    </strong>
-                </p>
+                <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <p>
+                        Código del producto:{' '}
+                        <strong className="select-text font-sans tracking-wide text-foreground">
+                            {producto.codigo_corto}
+                        </strong>
+                    </p>
+                    <button
+                        type="button"
+                        onClick={handleCopiarCodigo}
+                        aria-label={`Copiar código ${producto.codigo_corto}`}
+                        title="Copiar código"
+                        className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none">
+                        <Copy aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                    <span className="sr-only" aria-live="polite">
+                        {codigoCopiado ? `Código ${producto.codigo_corto} copiado` : ''}
+                    </span>
+                </div>
             )}
 
             {imagenes.length > 1 && (

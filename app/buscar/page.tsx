@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import { formatearCodigoBuscable } from '@/src/lib/productos/codigoProducto';
 
 function BuscarCodigoResolver() {
     const router = useRouter();
@@ -25,11 +26,12 @@ function BuscarCodigoResolver() {
             }
 
             try {
+                const codigoNormalizado = formatearCodigoBuscable(codigo);
                 const supabase = createClient();
                 const { data, error } = await supabase
                     .from('productos')
                     .select('id')
-                    .eq('codigo_corto', codigo)
+                    .eq('codigo_corto', codigoNormalizado)
                     .single();
 
                 if (error || !data) {
