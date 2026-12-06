@@ -1,19 +1,24 @@
-import { createSupabaseServerClient } from '@/src/lib/supabase/server';
 import { TablaProductos } from '@/src/features/admin/components/TablaProductos';
+import { FiltrosProductos } from '@/src/features/admin/components/FiltrosProductos';
+import { listarProductosAdmin } from '@/src/features/admin/api/productosQueries';
 
-export default async function AdminPage() {
-    const supabase = await createSupabaseServerClient();
+interface AdminPageProps {
+    readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-    const { data: productos, error } = await supabase
-        .from('productos')
-        .select('*, categorias:categorias(id,nombre,slug)')
-        .order('created_at', { ascending: false });
+export default async function AdminPage({ searchParams }: AdminPageProps) {
+    const parametros = await searchParams;
+    let resultado;
 
-    if (error) {
+    try {
+        resultado = await listarProductosAdmin(parametros);
+    } catch (error) {
         return (
             <div className="min-w-0 rounded-2xl border border-danger bg-danger p-4 text-danger-foreground md:p-6">
                 <h3 className="font-bold">Error de conexión</h3>
-                <p className="mt-1 break-words text-sm">{error.message}</p>
+                <p className="mt-1 break-words text-sm">
+                    {error instanceof Error ? error.message : 'No se pudo cargar el inventario.'}
+                </p>
             </div>
         );
     }
@@ -27,7 +32,15 @@ export default async function AdminPage() {
                 </div>
             </div>
 
-            <TablaProductos productosIniciales={productos || []} />
+            <FiltrosProductos
+                categorias={resultado.categorias}
+                filtros={resultado.filtros}
+                totalResultados={resultado.productos.length}
+            />
+            <TablaProductos
+                key={JSON.stringify(resultado.filtros)}
+                productosIniciales={resultado.productos}
+            />
         </div>
     );
 }

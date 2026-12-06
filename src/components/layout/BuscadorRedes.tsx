@@ -5,36 +5,39 @@ import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 
 export function BuscadorRedes() {
-    const [codigo, setCodigo] = useState('');
+    const [termino, setTermino] = useState('');
     const router = useRouter();
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const trimmed = codigo.trim();
+        const trimmed = termino.trim();
         if (!trimmed) return;
 
-        router.push(`/buscar?codigo=${encodeURIComponent(trimmed)}`);
-        setCodigo('');
+        router.push(`/buscar?q=${encodeURIComponent(trimmed)}`);
     };
 
     return (
         <form onSubmit={handleSubmit} className="relative w-full">
             <div className="relative flex items-center">
                 <input
+                    aria-describedby="ayuda-buscador-productos"
+                    aria-label="Buscar productos"
                     type="text"
-                    value={codigo}
-                    onChange={(e) => setCodigo(e.target.value)}
-                    placeholder="¿Lo viste en redes? Código..."
-                    className="w-full bg-muted text-foreground placeholder:text-muted-foreground border border-border rounded-lg pl-3 pr-10 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground focus:border-foreground transition-all duration-200"
+                    value={termino}
+                    onChange={(e) => setTermino(e.target.value)}
+                    maxLength={80}
+                    placeholder="Código o nombre del producto"
+                    className="min-h-11 w-full rounded-lg border border-border bg-muted py-2 pl-3 pr-12 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet motion-reduce:transition-none"
                 />
                 <button
                     type="submit"
-                    className="absolute right-1 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="Buscar código"
+                    className="absolute right-0 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-violet-soft hover:text-violet-soft-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none"
+                    aria-label="Buscar productos"
                 >
                     <Search className="w-4 h-4" />
                 </button>
             </div>
+            <p id="ayuda-buscador-productos" className="sr-only">Ejemplo: MA-247, 1001 o taza Dragon Ball</p>
         </form>
     );
 }

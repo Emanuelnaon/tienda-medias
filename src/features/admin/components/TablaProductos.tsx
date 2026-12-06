@@ -97,7 +97,7 @@ export function TablaProductos({ productosIniciales }: TablaProductosProps) {
     return (
         <div className="flex min-w-0 w-full flex-col gap-5 text-foreground">
             <div className="flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
-                <div className="text-xs font-bold text-muted-foreground tabular-nums md:text-sm">Total: {productos.length} productos</div>
+                <div className="text-xs font-bold text-muted-foreground tabular-nums md:text-sm">Mostrando: {productos.length} productos</div>
                 <Link
                     href="/admin/nuevo"
                     className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-xs transition-colors hover:bg-violet hover:text-violet-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet motion-reduce:transition-none cursor-pointer">
