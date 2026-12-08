@@ -1,5 +1,5 @@
 # Roadmap Maestro — SaaS E-commerce Multi-Tenant
-**Última actualización:** 2026-09-28
+**Última actualización:** 2026-12-06
 **Stack:** Next.js 16 · Supabase · Tailwind · Vercel
 
 ---
@@ -60,6 +60,10 @@ Foco: operaciones con mayor volumen y equipos de trabajo.
 | 7.4 | Stock sincronizado via trigger | ✅ |
 | 7.6 | CRM base clientes | ✅ |
 | 8.1 | Datos bancarios del tenant + /pedido/[id] con QR | ✅ |
+| 8.2 | Logística, estados, historial y tracking público | ✅ |
+| UX | Refactor visual V1-V9, responsive, temas y accesibilidad | ✅ |
+| UX | Código público automático + búsqueda generalista | ✅ |
+| UX | Filtros de productos, pedidos y clientes | ✅ |
 
 ---
 
